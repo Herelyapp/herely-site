@@ -22,24 +22,68 @@
   // A tag matches itself or any tag that starts with it plus a dash (card covers card-07).
   var PROMO_FROM = ['sticker', 'card', 'tally'], PROMO_END = new Date('2026-10-17T00:00:00-07:00');
   var promo = new Date() < PROMO_END && PROMO_FROM.some(function(p){ return from === p || from.indexOf(p + '-') === 0; });
-  window.HERELY_LINKS = { ios: iosTagged, play: playTagged, iosLive: IOS_LIVE, androidLive: ANDROID_LIVE, promo: promo, isIOS: isIOS, isAndroid: isAndroid };
+  // Voice guides (Jan 1 2027): beherely.com/get/?from=abby gives that guide's 2 free weeks.
+  // iPhone opens Apple's redeem screen with the code filled in. Android and computers see the
+  // code and the steps, because Google Play only takes these codes inside the app.
+  // A tag matches itself or the tag plus a dash (abby covers abby-story).
+  var GUIDES = { abby: { first: 'Abby', name: 'Abby Craden', code: 'ABBY8' },
+                 anastacia: { first: 'Anastacia', name: 'Anastacia Anastascio', code: 'ANASTACIA' } };
+  var key = from.toLowerCase().split('-')[0];
+  var guide = Object.prototype.hasOwnProperty.call(GUIDES, key) ? GUIDES[key] : null;
+  var redeem = guide && IOS_LIVE ? 'https://apps.apple.com/redeem?ctx=offercodes&id=6815881023&code=' + guide.code : null;
+  window.HERELY_LINKS = { guide: guide, redeem: redeem, ios: iosTagged, play: playTagged, iosLive: IOS_LIVE, androidLive: ANDROID_LIVE, promo: promo, isIOS: isIOS, isAndroid: isAndroid };
   // Tap counter (GoatCounter: no cookies, no personal data). Each visit counts as /get/<tag>.
   try { var gc = 'https://herely.goatcounter.com/count?p=' + encodeURIComponent('/get/' + from) + '&t=' + encodeURIComponent(isIOS ? 'iPhone' : isAndroid ? 'Android' : 'Computer');
     if (navigator.sendBeacon) navigator.sendBeacon(gc); else new Image().src = gc; } catch(e){}
   var go = isIOS ? iosTagged : isAndroid ? playTagged : null;
-  if (go && promo) setTimeout(function(){ location.replace(go); }, 6000);
+  if (guide) { /* the page below draws first, then opens Apple's screen on iPhone */ }
+  else if (go && promo) setTimeout(function(){ location.replace(go); }, 6000);
   else if (go) location.replace(go);
 })();
 </script>
 <link rel="icon" href="../favicon.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600&family=Fraunces:ital,opsz,wght@1,9..144,500&family=Sora:wght@400;600&display=swap"><link rel="stylesheet" href="../style.css">
-<style>.stores{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:26px}.stores .pill{margin-top:0}</style>
+<style>.stores{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:26px}.stores .pill{margin-top:0}
+#guide{display:none}.guide-on #guide{display:block}.guide-on #plain{display:none}
+#guide .code{display:inline-block;margin-top:24px;background:var(--cream);border:0;border-radius:18px;padding:14px 30px;font:600 30px 'Sora',sans-serif;letter-spacing:.06em;color:var(--plum);cursor:pointer}
+#guide .tap{font-size:13px;color:var(--muted);margin:8px 0 0}
+#guide ol{text-align:left;max-width:24em;margin:28px auto 0;padding-left:1.3em;font-size:16px}#guide li{margin:0 0 10px}
+#guide .fine{font-size:13px;color:var(--muted);margin:26px auto 0;max-width:30em}</style>
 </head><body>
 <div class="wrap"><header><a class="word" href="../">Herely.<svg class="word-underline" viewBox="0 0 160 20" preserveAspectRatio="none" aria-hidden="true"><path d="M6,8 Q80,20 154,6"/></svg></a></header>
-<section class="hero"><h1>Get Herely on your phone.</h1>
+<section class="hero" id="plain"><h1>Get Herely on your phone.</h1>
 <p class="lede">Meditation for the moments you're already in.</p>
 <div class="stores"><a class="pill" id="ios" href="https://apps.apple.com/app/id6815881023">App Store</a><a class="pill" id="play" href="https://play.google.com/store/apps/details?id=com.beherely.app">Google Play</a></div>
+</section>
+<section class="hero" id="guide"><h1 id="gTitle"></h1>
+<p class="lede" id="gLede"></p>
+<button class="code" type="button" id="gCode"></button><p class="tap" id="gTap" role="status">Tap to copy</p>
+<div class="stores"><a class="pill" id="gIos" href="https://apps.apple.com/app/id6815881023">App Store</a><a class="pill" id="gPlay" href="https://play.google.com/store/apps/details?id=com.beherely.app">Google Play</a></div>
+<ol id="gSteps"></ol>
+<p class="fine">For new members. $3.99 a month after the 14 free days. Cancel anytime.</p>
 </section></div>
 <script>if (window.HERELY_LINKS) { var L = window.HERELY_LINKS, i = document.getElementById('ios'), p = document.getElementById('play'); i.href = L.ios; p.href = L.play; if (!L.iosLive) i.textContent = 'iPhone: get notified'; if (!L.androidLive) p.textContent = 'Android: get notified';
+  if (L.guide) (function(){
+    var g = L.guide, $ = function(id){ return document.getElementById(id); };
+    document.body.classList.add('guide-on');
+    $('gTitle').textContent = '2 weeks of Herely, free.';
+    $('gLede').textContent = 'Hear ' + g.name + ' guide you through your everyday moments. Use ' + g.first + '\u2019s code:';
+    $('gCode').textContent = g.code;
+    $('gCode').setAttribute('aria-label', 'Copy code ' + g.code);
+    $('gCode').onclick = function(){ var ok = function(){ $('gTap').textContent = 'Copied'; };
+      try { navigator.clipboard.writeText(g.code).then(ok, function(){ $('gTap').textContent = 'Press and hold the code to copy'; }); } catch(e){ $('gTap').textContent = 'Type this code in the app'; } };
+    $('gIos').href = L.isIOS && L.redeem ? L.redeem : L.ios; $('gPlay').href = L.play;
+    var steps;
+    if (L.isIOS) { $('gPlay').style.display = 'none'; $('gIos').textContent = 'Get my 2 free weeks';
+      steps = ['Tap the button. The code is already filled in.', 'Follow Apple\u2019s steps to get Herely.']; }
+    else { if (L.isAndroid) { $('gIos').style.display = 'none'; $('gPlay').textContent = 'Get Herely on Google Play'; }
+      steps = [L.isAndroid ? 'Get Herely and open it.' : 'Get Herely on your phone and open it.', 'Tap the three dots, then Profile, then Redeem a code.'];
+      if (L.isAndroid) steps.push('Tap Subscribe. On Google\u2019s screen, tap the payment method, then Redeem code.');
+      steps.push(L.isAndroid ? 'Enter ' + g.code + '.' : 'Enter ' + g.code + '. On Android, tap Subscribe first, then the payment method, then Redeem code.'); }
+    steps.forEach(function(s){ var li = document.createElement('li'); li.textContent = s; $('gSteps').appendChild(li); });
+    // iPhone: open Apple's redeem screen once. If it is blocked, or they come back, the button is here.
+    if (L.isIOS) { var k = 'herelyGuide' + g.code, seen; try { seen = sessionStorage.getItem(k); sessionStorage.setItem(k, '1'); } catch(e){}
+      if (!seen) setTimeout(function(){ location.href = $('gIos').href; }, 350); }
+  })();
   if (L.promo) {
     document.querySelector('.hero h1').textContent = 'Surprise!';
     document.querySelector('.hero .lede').textContent = 'Herely is free for everyone until Saturday, Oct 17. Enjoy.';
